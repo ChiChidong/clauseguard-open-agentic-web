@@ -1,0 +1,30 @@
+{
+  "name": "ClauseGuard Open Agentic Auditor",
+  "description": "Browser-native multi-agent contract & fine-print risk auditor with local PII sly_data isolation, BYOK pluggable inference, and consented peer agent composition.",
+  "url": "./",
+  "version": "1.0.0",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "stateTransitionHistory": true
+  },
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain", "application/json"],
+  "skills": [
+    {
+      "id": "redact-pii-local",
+      "name": "In-Browser PII Redaction",
+      "description": "Redacts emails, phone numbers, and account numbers locally into browser sly_data before inference."
+    },
+    {
+      "id": "audit-contract-risks",
+      "name": "Contract & ToS Risk Clause Audit",
+      "description": "Identifies unlimited liability, broad IP assignment, auto-renewal traps, and delayed payment clauses with exact citations."
+    },
+    {
+      "id": "draft-redline-counterproposal",
+      "name": "Negotiation Counter-Proposal Drafting",
+      "description": "Produces balanced clause replacements and ready-to-send revision emails."
+    }
+  ]
+}
