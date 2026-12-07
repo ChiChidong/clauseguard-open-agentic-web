@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "networks": {
+    "clauseguard_auditor": {
+      "plainly_peer": "https://sainath998.github.io/plainly-agent/plainly_document_helper",
+      "customs_peer": "https://montbaga.github.io/agent-customs/agent_customs",
+      "nandaseal_peer": "https://cocvn157.github.io/nanda-seal/nanda_seal_verifier"
+    }
+  }
+}

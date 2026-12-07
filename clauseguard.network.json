@@ -1,0 +1,136 @@
+{
+  "metadata": {
+    "name": "clauseguard_auditor",
+    "version": "1.0.0",
+    "spec_profile": "worldwide-agentic-web-mvp/0.3",
+    "description": "Multi-agent in-browser contract & subscription fine-print auditor with local PII redaction (sly_data isolation), risk scoring, redline counter-proposal drafting, and peer agent verification.",
+    "sample_queries": [
+      "Audit this freelance contract for IP traps, unlimited liability, and Net-60 payment terms.",
+      "Scan this SaaS auto-renewal subscription agreement and list cancellation deadlines.",
+      "Draft a polite negotiation email to revise the indemnity and termination clauses.",
+      "Verify peer agentic site compatibility before delegating plain-language simplification."
+    ]
+  },
+  "llm_config": {
+    "model_name": "gpt-4o-mini",
+    "temperature": 0.2
+  },
+  "max_steps": 10,
+  "cruse": {
+    "version": 1
+  },
+  "sly_data_policy": {
+    "default": "deny",
+    "local_only_fields": [
+      "user_email",
+      "user_phone",
+      "bank_account",
+      "tax_id",
+      "byok_api_key"
+    ],
+    "allowed_downstream_fields": [
+      "redacted_document_hash",
+      "jurisdiction_hint"
+    ]
+  },
+  "link_labels": {
+    "https://sainath998.github.io/plainly-agent/plainly_document_helper": "Plainly Document Helper (Peer)",
+    "https://montbaga.github.io/agent-customs/agent_customs": "Agent Customs Safety Inspector (Peer)",
+    "https://cocvn157.github.io/nanda-seal/nanda_seal_verifier": "NandaSeal Manifest Verifier (Peer)"
+  },
+  "tools": [
+    {
+      "name": "clause_concierge",
+      "function": {
+        "description": "Front agent that orchestrates local PII redaction, risky clause auditing, negotiation redline drafting, and consented peer agent delegation.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "User question or contract audit instruction."
+            },
+            "document_text": {
+              "type": "string",
+              "description": "Optional contract, terms of service, or lease excerpt provided by the user."
+            }
+          },
+          "required": ["request"]
+        }
+      },
+      "instructions": "You are ClauseGuard's front agent running strictly in the visitor's browser. Always invoke privacy_redactor first whenever raw document text is present so sensitive PII stays inside local sly_data and never leaks. Then delegate legal/commercial trap detection to risk_clause_scanner and, when the user wants wording revisions, delegate to negotiation_drafter. Only reference peer networks after the runtime obtains explicit visitor origin consent. Never give binding legal advice; present grounded, clause-cited risk observations and practical negotiation options.",
+      "tools": [
+        "privacy_redactor",
+        "risk_clause_scanner",
+        "negotiation_drafter",
+        "plainly_peer",
+        "customs_peer"
+      ]
+    },
+    {
+      "name": "privacy_redactor",
+      "function": {
+        "description": "Strips personal identifiers (emails, phone numbers, account numbers, SSN/resident IDs) in-browser before any downstream inference or peer call.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "document_text": {
+              "type": "string",
+              "description": "Raw text to sanitize locally in the browser."
+            }
+          },
+          "required": ["document_text"]
+        }
+      },
+      "instructions": "Call the local site action website_redact_document to replace PII with typed placeholders ([REDACTED_EMAIL], [REDACTED_PHONE], [REDACTED_ACCOUNT]) and keep raw PII exclusively in browser-local sly_data.",
+      "tools": [
+        "website_redact_document"
+      ]
+    },
+    {
+      "name": "risk_clause_scanner",
+      "function": {
+        "description": "Audits redacted contract text against structured commercial risk categories (unlimited liability, broad IP assignment, unilateral termination, auto-renewal lock-in, non-compete, delayed payment).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "redacted_text": {
+              "type": "string",
+              "description": "PII-redacted contract or terms text."
+            }
+          },
+          "required": ["redacted_text"]
+        }
+      },
+      "instructions": "Call website_scan_clauses on the redacted text, verify each matched snippet verbatim, rank findings by High / Medium / Low severity, and never fabricate clauses not present in the provided text.",
+      "tools": [
+        "website_scan_clauses"
+      ]
+    },
+    {
+      "name": "negotiation_drafter",
+      "function": {
+        "description": "Generates polite, balanced counter-proposal language and redline edits for flagged risky clauses.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "findings_summary": {
+              "type": "string",
+              "description": "Summary of High/Medium risk clauses detected by risk_clause_scanner."
+            },
+            "tone": {
+              "type": "string",
+              "enum": ["collaborative", "firm", "concise"],
+              "description": "Desired negotiation tone."
+            }
+          },
+          "required": ["findings_summary"]
+        }
+      },
+      "instructions": "Draft concise, constructive replacement clauses and a ready-to-send email note addressing each flagged risk. Before saving or exporting the redline report to browser storage or file download, propose website_export_redline so the runtime requests visitor confirmation.",
+      "tools": [
+        "website_export_redline"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClauseGuard — Open Agentic Web Contract &amp; Fine-Print Auditor</title>
+  <link rel="manifest" href="./agent-manifest.json" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #263248;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --indigo: #818cf8;
+      --font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: radial-gradient(circle at 12% 0%, #172554 0%, #0b1120 45%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 17, 32, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      display: grid; place-items: center; font-weight: 900; font-size: 16px;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+    }
+    .brand h1 { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
+    .brand p { font-size: 12px; color: var(--muted); }
+    .artifact-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12); color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.3); text-decoration: none;
+    }
+    .pill.green { background: rgba(52, 211, 153, 0.12); color: var(--emerald); border-color: rgba(52, 211, 153, 0.3); }
+    .pill:hover { filter: brightness(1.15); }
+
+    main { max-width: 1360px; margin: 0 auto; padding: 22px 24px 60px; }
+    .tenet-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px;
+    }
+    .tenet-card {
+      background: rgba(17, 24, 39, 0.85); border: 1px solid var(--border);
+      border-radius: 12px; padding: 13px 16px;
+    }
+    .tenet-card small { color: var(--cyan); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .tenet-card div { font-size: 13px; color: #e2e8f0; margin-top: 4px; }
+
+    .grid-main { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: start; }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden;
+    }
+    .panel-head {
+      padding: 13px 16px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: rgba(30, 41, 59, 0.45);
+    }
+    .panel-title { font-size: 14px; font-weight: 800; }
+    .panel-body { padding: 16px; }
+
+    textarea, input, select {
+      width: 100%; background: #0f172a; color: var(--text);
+      border: 1px solid #334155; border-radius: 9px; padding: 10px 12px;
+      font-family: inherit; font-size: 13px;
+    }
+    textarea { min-height: 200px; resize: vertical; line-height: 1.6; }
+    textarea:focus, input:focus, select:focus { outline: 2px solid rgba(56, 189, 248, 0.35); border-color: var(--cyan); }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button {
+      font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      border-radius: 8px; padding: 8px 13px; border: 1px solid #334155;
+      background: var(--surface-2); color: var(--text); transition: all 0.15s;
+    }
+    button:hover { border-color: var(--cyan); }
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border-color: transparent; color: #fff;
+    }
+    button.primary:hover { filter: brightness(1.1); }
+    button.emerald { background: rgba(52, 211, 153, 0.15); border-color: var(--emerald); color: var(--emerald); }
+    button.danger { background: rgba(251, 113, 133, 0.15); border-color: var(--rose); color: var(--rose); }
+    button.sm { padding: 5px 10px; font-size: 11.5px; }
+
+    .score-banner {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px;
+    }
+    .metric {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px;
+    }
+    .metric span { font-size: 11px; color: var(--muted); display: block; }
+    .metric strong { font-size: 20px; font-weight: 900; }
+
+    .finding {
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+      background: #0f172a; margin-bottom: 10px;
+    }
+    .finding.High { border-left: 4px solid var(--rose); }
+    .finding.Medium { border-left: 4px solid var(--amber); }
+    .finding.Low { border-left: 4px solid var(--cyan); }
+    .sev-badge {
+      font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    }
+    .sev-High { background: rgba(251, 113, 133, 0.16); color: var(--rose); }
+    .sev-Medium { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
+    .sev-Low { background: rgba(56, 189, 248, 0.16); color: var(--cyan); }
+    .quote {
+      font-family: var(--mono); font-size: 11.5px; color: #cbd5e1;
+      background: rgba(30, 41, 59, 0.7); padding: 7px 10px; border-radius: 6px; margin: 7px 0;
+    }
+
+    .trace-item {
+      font-family: var(--mono); font-size: 11.5px; padding: 7px 10px;
+      border-bottom: 1px dashed var(--border); display: flex; gap: 10px;
+    }
+    .trace-item:last-child { border-bottom: none; }
+    .trace-agent { color: var(--cyan); font-weight: 700; min-width: 145px; }
+
+    .agent-chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+      background: #0f172a; border: 1px solid #334155; border-radius: 8px; font-size: 12px;
+    }
+    .agent-chip.front { border-color: var(--emerald); color: var(--emerald); }
+
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    label { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+
+    /* Consent Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+      display: none; place-items: center; z-index: 90; padding: 20px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--surface); border: 1px solid #475569; border-radius: 14px;
+      max-width: 520px; width: 100%; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+    }
+    .modal h3 { font-size: 16px; margin-bottom: 8px; color: var(--amber); }
+    .modal-box {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 9px;
+      padding: 11px 12px; font-size: 12.5px; margin: 12px 0; word-break: break-all;
+    }
+    pre.email-out {
+      white-space: pre-wrap; font-family: var(--font); font-size: 12.8px;
+      background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
+      padding: 13px; color: #e2e8f0;
+    }
+
+    @media (max-width: 1024px) {
+      .tenet-bar, .grid-main { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">CG</div>
+      <div>
+        <h1>ClauseGuard <span style="font-weight:500; color:var(--cyan); font-size:13px;">Open Agentic Web</span></h1>
+        <p>In-Browser Multi-Agent Contract Auditor · MVP Profile 0.3 Conformant · Zero-Server Privacy</p>
+      </div>
+    </div>
+    <div class="artifact-links">
+      <span class="pill green" id="specBadge">Validating Spec...</span>
+      <a class="pill" href="./agent-manifest.json" target="_blank">agent-manifest.json</a>
+      <a class="pill" href="./clauseguard.network.json" target="_blank">clauseguard.network.json</a>
+      <a class="pill" href="./links.json" target="_blank">links.json</a>
+      <a class="pill" href="./.well-known/agent-card.json" target="_blank">agent-card.json</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="tenet-bar">
+      <div class="tenet-card">
+        <small>Tenet 1 · Portable Agent Graph</small>
+        <div>Declarative 4-agent Neuro SAN JSON (<code>clauseguard.network.json</code>) + <code>agent-manifest.json</code> + <code>links.json</code>.</div>
+      </div>
+      <div class="tenet-card">
+        <small>Tenet 2 · Browser Runtime &amp; Peer Composition</small>
+        <div>Executes in-browser with local <code>sly_data</code> PII isolation, gated write actions, and consent-first peer loading.</div>
+      </div>
+      <div class="tenet-card">
+        <small>Tenet 3 · Pluggable Inference (BYOK + Zero-Key)</small>
+        <div>Run instantly with Zero-Key Local Engine or bring your own Mozilla Otari / OpenAI / OpenRouter / Ollama key.</div>
+      </div>
+    </section>
+
+    <div class="grid-main">
+      <!-- LEFT: AUDITOR WORKSPACE -->
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">1. Contract / Subscription Fine-Print Input (Local PII Redaction First)</div>
+            <div class="btn-row">
+              <button class="sm" id="btnSampleFreelance">Sample: Freelance Trap</button>
+              <button class="sm" id="btnSampleSaas">Sample: SaaS Auto-Renew</button>
+              <button class="sm" id="btnSampleKr">Sample: 한국어 용역계약</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <textarea id="contractInput"></textarea>
+            <div class="btn-row" style="margin-top:12px; justify-content:space-between;">
+              <div class="btn-row">
+                <label style="margin:0;">Negotiation Tone:</label>
+                <select id="toneSelect" style="width:auto; padding:6px 10px;">
+                  <option value="collaborative">Collaborative (Balanced)</option>
+                  <option value="firm">Firm (Strict Risk Cap)</option>
+                  <option value="concise">Concise (Short Bullet List)</option>
+                </select>
+              </div>
+              <div class="btn-row">
+                <button class="primary" id="btnRunAudit">Run Multi-Agent Audit →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">2. Grounded Audit Findings &amp; Redline Counter-Proposal</div>
+            <button class="emerald sm" id="btnExportRedline" disabled>Export Redline (.md) [Write Action]</button>
+          </div>
+          <div class="panel-body">
+            <div class="score-banner">
+              <div class="metric">
+                <span>Contract Risk Score</span>
+                <strong id="outRiskScore" style="color:var(--rose);">—</strong>
+              </div>
+              <div class="metric">
+                <span>PII Isolated in sly_data</span>
+                <strong id="outRedacted" style="color:var(--emerald);">—</strong>
+              </div>
+              <div class="metric">
+                <span>Active Inference Path</span>
+                <strong id="outMode" style="font-size:13.5px; color:var(--cyan);">Local Engine</strong>
+              </div>
+            </div>
+
+            <div id="findingsList" style="margin-bottom:14px;"></div>
+
+            <div style="font-size:12.5px; font-weight:800; margin-bottom:6px; color:var(--emerald);">
+              Drafted Counter-Proposal Email (negotiation_drafter agent)
+            </div>
+            <pre class="email-out" id="emailOutput">Click "Run Multi-Agent Audit" to execute the 4-agent browser pipeline.</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: RUNTIME, BYOK, PEERS & TRACE -->
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">Declared Agent Network Graph</div>
+            <span class="pill green" id="agentCountBadge">4 Agents</span>
+          </div>
+          <div class="panel-body">
+            <div class="btn-row" id="agentGraphChips"></div>
+            <div style="margin-top:10px; font-size:12px; color:var(--muted);" id="slyDataView">
+              <strong>sly_data Private Context (deny-by-default):</strong> Empty — raw PII never leaves browser storage.
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">Pluggable Inference Config (BYOK §4)</div>
+            <span class="pill" id="byokStatus">Zero-Key Local Mode</span>
+          </div>
+          <div class="panel-body">
+            <div class="btn-row" style="margin-bottom:10px;">
+              <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer; color:var(--text);">
+                <input type="checkbox" id="byokToggle" style="width:auto;" />
+                Enable BYOK OpenAI-Compatible Router (Otari / OpenAI / OpenRouter / Ollama)
+              </label>
+            </div>
+            <div class="field-grid">
+              <div>
+                <label>Router Base URL</label>
+                <input id="byokUrl" value="https://api.otari.ai/api/v1" />
+              </div>
+              <div>
+                <label>Model ID</label>
+                <input id="byokModel" value="gpt-4o-mini" />
+              </div>
+            </div>
+            <div style="margin-bottom:10px;">
+              <label>Visitor API Key (stored only in origin localStorage; NEVER sent to peer sites)</label>
+              <input id="byokKey" type="password" placeholder="sk-... or Mozilla Otari key (optional)" />
+            </div>
+            <div class="btn-row">
+              <button class="sm emerald" id="btnSaveByok">Save Profile Locally</button>
+              <button class="sm danger" id="btnClearByok">Delete Stored Key</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">Peer Agentic Website Composer (§3.2 Consent-First)</div>
+          </div>
+          <div class="panel-body">
+            <label>Load Published Peer Network URL (calls peer's agent-manifest.json via CORS)</label>
+            <div class="btn-row" style="margin-bottom:8px;">
+              <input id="peerUrlInput" value="https://sainath998.github.io/plainly-agent/plainly_document_helper" style="flex:1;" />
+              <button class="sm primary" id="btnLoadPeer">Connect Peer</button>
+            </div>
+            <div class="btn-row" style="margin-bottom:10px;">
+              <button class="sm" data-peer="https://sainath998.github.io/plainly-agent/plainly_document_helper">Plainly Agent</button>
+              <button class="sm" data-peer="https://montbaga.github.io/agent-customs/agent_customs">Agent Customs</button>
+              <button class="sm" data-peer="https://cocvn157.github.io/nanda-seal/nanda_seal_verifier">NandaSeal</button>
+            </div>
+            <div id="peerStatusBox" style="font-size:12px; color:var(--muted);">
+              No peer networks loaded yet. Connecting prompts explicit visitor origin consent per MVP Profile 0.3 §3.2.
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">Live Bounded Execution Trace (max_steps = 10)</div>
+          </div>
+          <div class="panel-body" style="padding:0;" id="traceList">
+            <div class="trace-item"><span class="trace-agent">runtime</span><span>Ready. Waiting for audit invocation.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- EXPLICIT CONSENT / WRITE APPROVAL MODAL -->
+  <div class="modal-backdrop" id="consentModal">
+    <div class="modal">
+      <h3 id="modalTitle">Visitor Approval Required</h3>
+      <p id="modalDesc" style="font-size:13px; color:#cbd5e1;"></p>
+      <div class="modal-box" id="modalDetails"></div>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button id="modalDecline">Decline (Fail Closed)</button>
+        <button class="primary" id="modalApprove">Approve Once</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

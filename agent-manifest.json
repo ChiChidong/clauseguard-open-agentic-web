@@ -1,0 +1,52 @@
+{
+  "brand": "ClauseGuard — Open Agentic Contract & Fine-Print Auditor",
+  "spec_profile": "worldwide-agentic-web-mvp/0.3",
+  "networks": [
+    {
+      "name": "clauseguard_auditor",
+      "front_man": "clause_concierge",
+      "hocon": "./clauseguard.network.json",
+      "description": "Privacy-first in-browser multi-agent network that redacts personal data locally (sly_data boundary), flags risky clauses in SaaS terms, freelance contracts, or leases, drafts polite counter-proposals, and composes with peer agentic websites.",
+      "tags": [
+        "agentified-website",
+        "contract-audit",
+        "privacy-first",
+        "byok",
+        "peer-composable"
+      ],
+      "sample_queries": [
+        "Audit this freelance agreement for unlimited liability, IP grab, or late-payment traps.",
+        "Redact all emails, phone numbers, and bank accounts before reviewing this lease.",
+        "Draft a polite email asking the client to cap liability at 100% of fees and set Net-15 payment.",
+        "Inspect a peer agentic site manifest before delegating a plain-language check."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1",
+    "local_fallback": "deterministic-clauseguard-v1",
+    "note": "Visitor chooses Local Zero-Key Engine or any BYOK OpenAI-compatible router (Mozilla Otari, OpenAI, OpenRouter, Ollama). Keys never leave the browser except to the user-selected router."
+  },
+  "allowed_peers": [
+    "https://worldwideagenticweb.org",
+    "https://sainath998.github.io",
+    "https://montbaga.github.io",
+    "https://cocvn157.github.io",
+    "https://deadline-desk-agent.pages.dev"
+  ],
+  "peer_policy": {
+    "mode": "consent-first",
+    "deny_origins": [],
+    "private_context_default": "deny",
+    "note": "Prompts the visitor with explicit destination origin and purpose before contacting any peer site. Never forwards BYOK credentials or unapproved sly_data fields."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "clauseguard_auditor",
+    "front_man": "clause_concierge",
+    "available": false,
+    "reason": "Static zero-server Open Agentic Website bundle; exposes declarative network JSON and page-local site actions."
+  }
+}
