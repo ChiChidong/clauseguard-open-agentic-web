@@ -261,19 +261,19 @@ export class OpenAgenticRuntime {
 
   _buildDeterministicRedline(findings, tone) {
     if (!findings || findings.length === 0) {
-      return `Subject: Quick review of the agreement\n\nHi there,\n\nThank you for sending over the draft agreement. My initial ClauseGuard check did not detect standard high-risk traps (unlimited liability, broad IP grab, silent auto-renewal, or Net-60 delays). I am ready to move forward once final dates and deliverables are confirmed.\n\nBest regards,\n[Your Name]`;
+      return `Subject: Questions about the draft agreement\n\nHi [Name],\n\nThank you for sending the draft agreement. I am still reviewing it. Could you confirm the final dates, deliverables and payment schedule?\n\nBest regards,\n[Your name]`;
     }
     const opener =
       tone === 'firm'
-        ? 'Before signing, we need to align on a few standard risk-allocation items:'
+        ? 'I cannot sign the agreement as written. These points need to change first:'
         : tone === 'concise'
-        ? 'Could we make the following quick updates before signature?'
-        : 'Thank you for sharing the agreement! Everything looks promising overall—before signing, could we make a few standard adjustments so terms are balanced for both sides?';
+        ? 'Could we make these changes before signing?'
+        : 'Thank you for sharing the agreement. Before signing, could we discuss a few changes so the terms work for both sides?';
 
     const bullets = findings
-      .map((f, idx) => `${idx + 1}. **${f.title} (${f.severity})**\n   - Proposed revision: ${f.suggested_redline}`)
+      .map((f, idx) => `${idx + 1}. ${f.title}\n   Proposed change: ${f.suggested_redline}`)
       .join('\n');
 
-    return `Subject: Minor redline suggestions on the draft agreement\n\nHi [Counterparty Name],\n\n${opener}\n\n${bullets}\n\nHappy to jump on a 5-minute call if helpful—once updated, I can sign right away.\n\nBest regards,\n[Your Name]`;
+    return `Subject: Proposed changes to the draft agreement\n\nHi [Name],\n\n${opener}\n\n${bullets}\n\nI am happy to talk these through on a short call.\n\nBest regards,\n[Your name]`;
   }
 }

@@ -57,7 +57,7 @@ const runtime = new OpenAgenticRuntime({
 });
 
 const sampleContract = `
-Contact: alex.kim@startup.kr | Phone: 010-5555-1234 | Account: 110-442-998877.
+Contact: alex.kim@example.com | Phone: 010-0000-0000 | Account: 000-000-000000.
 1. Contractor accepts unlimited liability and shall indemnify and hold harmless Client against any claims.
 2. All intellectual property including pre-existing tools becomes exclusive property of Client.
 3. Payment shall be made Net 60 from invoice approval.
@@ -72,8 +72,9 @@ const result = await runtime.runAudit({
 });
 
 assert.equal(result.redaction.redacted_count, 3, 'Must redact email, phone, and bank account');
-assert.ok(!result.redaction.redacted_text.includes('alex.kim@startup.kr'), 'Email must not remain in redacted text');
-assert.ok(slyDataStore.user_email.includes('alex.kim@startup.kr'), 'Raw PII must stay locally in sly_data');
+assert.ok(!result.redaction.redacted_text.includes('alex.kim@example.com'), 'Email must not remain in redacted text');
+assert.ok(slyDataStore.user_email.includes('alex.kim@example.com'), 'Raw PII must stay locally in sly_data');
+assert.ok(result.redaction.redacted_text.includes('[REDACTED_PHONE]') && !result.redaction.redacted_text.includes('010-0000-0000'), 'Phone must be redacted');
 assert.ok(result.scan.finding_count >= 4, 'Must detect at least 4 high/medium risks');
 assert.ok(result.scan.risk_score >= 70, 'Sample trap contract must score High Risk');
 assert.equal(result.trace.length, 5, 'Must record full 5-step bounded execution trace across 4 agents');

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ClauseGuard — Open Agentic Web Contract &amp; Fine-Print Auditor</title>
-  <link rel="manifest" href="./agent-manifest.json" />
+  <link rel="agent-manifest" href="./agent-manifest.json" />
   <style>
     :root {
       --bg: #0b1120;
@@ -177,6 +177,14 @@
     @media (max-width: 1024px) {
       .tenet-bar, .grid-main { grid-template-columns: 1fr; }
     }
+    @media (max-width: 640px) {
+      header, main { padding-left: 14px; padding-right: 14px; }
+      .grid-main { grid-template-columns: minmax(0, 1fr); }
+      .panel-head { flex-wrap: wrap; }
+      .score-banner, .field-grid { grid-template-columns: 1fr; }
+      .trace-item { flex-wrap: wrap; }
+      code, .quote { overflow-wrap: anywhere; }
+    }
   </style>
 </head>
 <body>
@@ -185,11 +193,11 @@
       <div class="logo">CG</div>
       <div>
         <h1>ClauseGuard <span style="font-weight:500; color:var(--cyan); font-size:13px;">Open Agentic Web</span></h1>
-        <p>In-Browser Multi-Agent Contract Auditor · MVP Profile 0.3 Conformant · Zero-Server Privacy</p>
+        <p>Find risky contract clauses and draft a reply, in your browser</p>
       </div>
     </div>
     <div class="artifact-links">
-      <span class="pill green" id="specBadge">Validating Spec...</span>
+      <span class="pill green" id="specBadge">Loading...</span>
       <a class="pill" href="./agent-manifest.json" target="_blank">agent-manifest.json</a>
       <a class="pill" href="./clauseguard.network.json" target="_blank">clauseguard.network.json</a>
       <a class="pill" href="./links.json" target="_blank">links.json</a>
@@ -201,15 +209,15 @@
     <section class="tenet-bar">
       <div class="tenet-card">
         <small>Tenet 1 · Portable Agent Graph</small>
-        <div>Declarative 4-agent Neuro SAN JSON (<code>clauseguard.network.json</code>) + <code>agent-manifest.json</code> + <code>links.json</code>.</div>
+        <div>Four agents declared in a Neuro SAN-style JSON file (<code>clauseguard.network.json</code>) + <code>agent-manifest.json</code> + <code>links.json</code>.</div>
       </div>
       <div class="tenet-card">
         <small>Tenet 2 · Browser Runtime &amp; Peer Composition</small>
-        <div>Executes in-browser with local <code>sly_data</code> PII isolation, gated write actions, and consent-first peer loading.</div>
+        <div>Runs in this tab. It asks before it saves a file or contacts another agent site.</div>
       </div>
       <div class="tenet-card">
-        <small>Tenet 3 · Pluggable Inference (BYOK + Zero-Key)</small>
-        <div>Run instantly with Zero-Key Local Engine or bring your own Mozilla Otari / OpenAI / OpenRouter / Ollama key.</div>
+        <small>Tenet 3 · Your Choice of Model</small>
+        <div>Start with local rules and no AI model, or add your own key to run the four agents on an OpenAI-compatible router.</div>
       </div>
     </section>
 
@@ -218,26 +226,26 @@
       <div class="stack">
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">1. Contract / Subscription Fine-Print Input (Local PII Redaction First)</div>
+            <div class="panel-title">1. Paste a contract or pick a sample</div>
             <div class="btn-row">
-              <button class="sm" id="btnSampleFreelance">Sample: Freelance Trap</button>
-              <button class="sm" id="btnSampleSaas">Sample: SaaS Auto-Renew</button>
-              <button class="sm" id="btnSampleKr">Sample: 한국어 용역계약</button>
+              <button class="sm" id="btnSampleFreelance">Sample: Freelance contract</button>
+              <button class="sm" id="btnSampleSaas">Sample: SaaS terms</button>
+              <button class="sm" id="btnSampleKr">Sample: Korean contract</button>
             </div>
           </div>
           <div class="panel-body">
             <textarea id="contractInput" data-agent-check="input" aria-label="Contract text"></textarea>
             <div class="btn-row" style="margin-top:12px; justify-content:space-between;">
               <div class="btn-row">
-                <label style="margin:0;">Negotiation Tone:</label>
+                <label style="margin:0;">Reply tone:</label>
                 <select id="toneSelect" style="width:auto; padding:6px 10px;">
-                  <option value="collaborative">Collaborative (Balanced)</option>
-                  <option value="firm">Firm (Strict Risk Cap)</option>
-                  <option value="concise">Concise (Short Bullet List)</option>
+                  <option value="collaborative">Collaborative</option>
+                  <option value="firm">Firm</option>
+                  <option value="concise">Concise</option>
                 </select>
               </div>
               <div class="btn-row">
-                <button class="primary" id="btnRunAudit" data-agent-check="send">Run Multi-Agent Audit →</button>
+                <button class="primary" id="btnRunAudit" data-agent-check="send">Run audit</button>
               </div>
             </div>
           </div>
@@ -245,31 +253,35 @@
 
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">2. Grounded Audit Findings &amp; Redline Counter-Proposal</div>
-            <button class="emerald sm" id="btnExportRedline" disabled>Export Redline (.md) [Write Action]</button>
+            <div class="panel-title">2. Findings and draft reply</div>
+            <button class="emerald sm" id="btnExportRedline" disabled>Export report (.md)</button>
           </div>
           <div class="panel-body">
             <div class="score-banner">
               <div class="metric">
-                <span>Contract Risk Score</span>
+                <span>Risk score (rule-based)</span>
                 <strong id="outRiskScore" style="color:var(--rose);">—</strong>
               </div>
               <div class="metric">
-                <span>PII Isolated in sly_data</span>
+                <span>Contact details replaced</span>
                 <strong id="outRedacted" style="color:var(--emerald);">—</strong>
               </div>
               <div class="metric">
-                <span>Active Inference Path</span>
-                <strong id="outMode" style="font-size:13.5px; color:var(--cyan);">Local Engine</strong>
+                <span>Method</span>
+                <strong id="outMode" style="font-size:13.5px; color:var(--cyan);">—</strong>
               </div>
             </div>
+
+            <p role="note" id="legalNote" style="font-size:12.5px; border:1px solid var(--amber); border-radius:8px; padding:9px 12px; margin-bottom:14px; color:#fde68a;">
+              <strong>Not legal advice.</strong> ClauseGuard flags wording for you to review and can miss or misread clauses. Ask a qualified lawyer before you sign or rely on this.
+            </p>
 
             <div id="findingsList" style="margin-bottom:14px;"></div>
 
             <div style="font-size:12.5px; font-weight:800; margin-bottom:6px; color:var(--emerald);">
-              Drafted Counter-Proposal Email (negotiation_drafter agent)
+              Draft reply
             </div>
-            <pre class="email-out" id="emailOutput">Click "Run Multi-Agent Audit" to execute the 4-agent browser pipeline.</pre>
+            <pre class="email-out" id="emailOutput">Select "Run audit" to check the contract.</pre>
           </div>
         </div>
       </div>
@@ -278,32 +290,35 @@
       <div class="stack">
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">Declared Agent Network Graph</div>
+            <div class="panel-title">Agents in the published network</div>
             <span class="pill green" id="agentCountBadge">4 Agents</span>
           </div>
           <div class="panel-body">
             <div class="btn-row" id="agentGraphChips"></div>
             <div style="margin-top:10px; font-size:12px; color:var(--muted);" id="slyDataView">
-              <strong>sly_data Private Context (deny-by-default):</strong> Empty — raw PII never leaves browser storage.
+              No contract checked yet.
             </div>
           </div>
         </div>
 
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">Pluggable Inference Config (BYOK §4)</div>
-            <span class="pill" id="byokStatus">Zero-Key Local Mode</span>
+            <div class="panel-title">AI model (optional)</div>
+            <span class="pill" id="byokStatus">Local rules (no AI model)</span>
           </div>
           <div class="panel-body">
             <div class="btn-row" style="margin-bottom:10px;">
               <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer; color:var(--text);">
                 <input type="checkbox" id="byokToggle" style="width:auto;" />
-                Enable BYOK OpenAI-Compatible Router (Otari / OpenAI / OpenRouter / Ollama)
+                Run the AI agents with my own API key
               </label>
             </div>
+            <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+              Off: your contract stays in this tab and no model is called. On: ClauseGuard replaces the emails, phone numbers and account numbers it detects, then your browser sends the rest of the contract, including names and addresses, to the router below.
+            </p>
             <div class="field-grid">
               <div>
-                <label>Router Base URL</label>
+                <label>Router URL (OpenAI-compatible)</label>
                 <input id="byokUrl" value="https://api.otari.ai/api/v1" />
               </div>
               <div>
@@ -312,25 +327,25 @@
               </div>
             </div>
             <div style="margin-bottom:10px;">
-              <label>Visitor API Key (stored only in origin localStorage; NEVER sent to peer sites)</label>
-              <input id="byokKey" type="password" data-agent-check="key" autocomplete="off" placeholder="sk-... or Mozilla Otari key (optional)" />
+              <label>API key (saved unencrypted in this browser; sent only to the router above)</label>
+              <input id="byokKey" type="password" data-agent-check="key" autocomplete="off" placeholder="Paste a key with a low spending limit" />
             </div>
             <div class="btn-row">
-              <button class="sm emerald" id="btnSaveByok" data-agent-check="key-save">Save Profile Locally</button>
-              <button class="sm danger" id="btnClearByok">Delete Stored Key</button>
+              <button class="sm emerald" id="btnSaveByok" data-agent-check="key-save">Save key</button>
+              <button class="sm danger" id="btnClearByok">Delete key</button>
             </div>
           </div>
         </div>
 
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">Peer Agentic Website Composer (§3.2 Consent-First)</div>
+            <div class="panel-title">Other agent sites</div>
           </div>
           <div class="panel-body">
-            <label>Load Published Peer Network URL (calls peer's agent-manifest.json via CORS)</label>
+            <label>Agent network URL</label>
             <div class="btn-row" style="margin-bottom:8px;">
               <input id="peerUrlInput" value="https://sainath998.github.io/plainly-agent/plainly_document_helper" style="flex:1;" />
-              <button class="sm primary" id="btnLoadPeer">Connect Peer</button>
+              <button class="sm primary" id="btnLoadPeer">Load definition</button>
             </div>
             <div class="btn-row" style="margin-bottom:10px;">
               <button class="sm" data-peer="https://sainath998.github.io/plainly-agent/plainly_document_helper">Plainly Agent</button>
@@ -338,15 +353,16 @@
               <button class="sm" data-peer="https://cocvn157.github.io/nanda-seal/nanda_seal_verifier">NandaSeal</button>
             </div>
             <div id="peerStatusBox" style="font-size:12px; color:var(--muted);">
-              No peer networks loaded yet. Connecting prompts explicit visitor origin consent per MVP Profile 0.3 §3.2.
+              Nothing loaded. ClauseGuard asks before it contacts another site, and it checks the site's agent files without running them.
             </div>
           </div>
         </div>
 
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">Live Bounded Execution Trace (max_steps = 10)</div>
+            <div class="panel-title">What ran</div>
           </div>
+          <p style="padding:10px 12px 0; font-size:12px; color:var(--muted);">With no API key, these steps are a fixed local script and no AI agent runs. With a key, each line is a real model call or action.</p>
           <div class="panel-body" style="padding:0;" id="traceList">
             <div class="trace-item"><span class="trace-agent">runtime</span><span>Ready. Waiting for audit invocation.</span></div>
           </div>
@@ -362,8 +378,8 @@
       <p id="modalDesc" style="font-size:13px; color:#cbd5e1;"></p>
       <div class="modal-box" id="modalDetails"></div>
       <div class="btn-row" style="justify-content:flex-end;">
-        <button id="modalDecline">Decline (Fail Closed)</button>
-        <button class="primary" id="modalApprove">Approve Once</button>
+        <button id="modalDecline">Cancel</button>
+        <button class="primary" id="modalApprove">Approve</button>
       </div>
     </div>
   </div>

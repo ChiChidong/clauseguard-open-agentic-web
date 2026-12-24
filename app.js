@@ -3,7 +3,7 @@ import { createSiteActions } from './site-actions.js';
 
 const SAMPLES = {
   freelance: `FREELANCE SOFTWARE DEVELOPMENT AGREEMENT
-Contractor: Minjun Park (minjun.park@devstudio.kr | +82-10-4821-9034 | Bank: 110-392-884120)
+Contractor: Alex Kim (alex.kim@example.com | 010-0000-0000 | Bank: 000-000-000000)
 
 1. LIABILITY & INDEMNIFICATION: Contractor accepts unlimited liability and shall indemnify and hold harmless Client against any claims, damages, or losses arising from the project without cap.
 2. INTELLECTUAL PROPERTY: All intellectual property including pre-existing tools, templates, and prior utilities used during the engagement shall be assigned worldwide and perpetually to Client.
@@ -11,14 +11,14 @@ Contractor: Minjun Park (minjun.park@devstudio.kr | +82-10-4821-9034 | Bank: 110
 4. TERMINATION & NON-COMPETE: Client may terminate at any time without cause or compensation. Contractor agrees to a 24-month non-compete and shall not work for any competitor in the software industry.`,
 
   saas: `ENTERPRISE SAAS SUBSCRIPTION TERMS
-Account Contact: billing@acme-team.io | Phone: 415-555-0192
+Account Contact: billing@example.com | Phone: 415-555-0100
 
 1. AUTO-RENEWAL: This annual subscription shall automatically renew for successive 12-month periods unless Customer delivers written cancellation notice at least 60 days prior to the renewal date.
 2. UNILATERAL CHANGES: Vendor reserves the right of unilateral modification of pricing and service limits at any time.
 3. DISPUTES: All disputes are subject to binding arbitration with a class action waiver under the exclusive jurisdiction of Delaware.`,
 
   korean: `프리랜서 AI 웹 개발 용역 계약서
-수급인 연락처: ch.dev@korea-freelance.kr / 010-7712-3409 / 계좌: 3333-04-9182736
+수급인 연락처: contractor@example.com / 010-0000-0000 / 계좌: 000-000-000000
 
 제5조(손해배상) 수급인은 본 용역과 관련하여 발생하는 일체의 손해를 배상하며 책임 한도 없이 전액 부담한다.
 제7조(지식재산권) 수급인이 개발한 결과물 및 사전 보유 기술을 포함한 모든 지식재산권은 발주처에 영구 귀속된다.
@@ -31,6 +31,24 @@ const slyDataStore = {};
 let runtime = null;
 let siteActions = null;
 let lastAuditResult = null;
+
+/** Escape text before it goes into innerHTML: contracts, peer manifests and model output are untrusted. */
+export function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+const DISCLAIMER = 'Not legal advice. ClauseGuard flags wording for you to review and can miss or misread clauses. Ask a qualified lawyer before you sign or rely on this.';
+
+/** Clear results so an old report never sits next to a new contract. */
+function clearResults(message) {
+  lastAuditResult = null;
+  document.getElementById('btnExportRedline').disabled = true;
+  for (const id of ['outRiskScore', 'outRedacted', 'outMode']) document.getElementById(id).textContent = '—';
+  document.getElementById('findingsList').innerHTML = '';
+  document.getElementById('traceList').innerHTML = '';
+  document.getElementById('slyDataView').textContent = '';
+  document.getElementById('emailOutput').textContent = message;
+}
 
 // Modal Promise Helper (used for both §3.1 write actions and §3.2 peer origin consent)
 function askModal({ title, description, detailsHtml, approveLabel = 'Approve' }) {
@@ -81,10 +99,10 @@ function updateByokBadge() {
   const cfg = getByokConfig();
   const el = document.getElementById('byokStatus');
   if (cfg.enabled) {
-    el.textContent = cfg.apiKey ? `BYOK Active (${cfg.model})` : 'BYOK Enabled (Key Needed)';
+    el.textContent = cfg.apiKey ? `AI agents on (${cfg.model})` : 'Add an API key';
     el.className = 'pill green';
   } else {
-    el.textContent = 'Zero-Key Local Mode';
+    el.textContent = 'Local rules (no AI model)';
     el.className = 'pill';
   }
 }
@@ -96,19 +114,20 @@ function renderAuditResult(res) {
   const riskEl = document.getElementById('outRiskScore');
   riskEl.textContent = `${res.scan.risk_score} / 100 (${res.scan.risk_level})`;
   riskEl.style.color = res.scan.risk_score >= 60 ? 'var(--rose)' : res.scan.risk_score >= 25 ? 'var(--amber)' : 'var(--emerald)';
-  document.getElementById('outRedacted').textContent = `${res.redaction.redacted_count} item(s)`;
+  document.getElementById('outRedacted').textContent = `${res.redaction.redacted_count}`;
   document.getElementById('outMode').textContent = res.inferenceModeUsed;
 
   const slyKeys = Object.keys(slyDataStore).filter(k => k !== 'redacted_document_hash');
   document.getElementById('slyDataView').innerHTML =
-    `<strong>sly_data Private Context (deny-by-default):</strong> ` +
+    `<strong>Private values (sly_data):</strong> ` +
     (slyKeys.length
-      ? `Isolated <code>${slyKeys.join(', ')}</code> locally in browser memory. Downstream hash only: <code>${slyDataStore.redacted_document_hash}</code>.`
-      : `No raw PII detected in document. Downstream hash: <code>${slyDataStore.redacted_document_hash}</code>.`);
+      ? `Detected values stay in this tab: <code>${slyKeys.join(', ')}</code>. `
+      : `No emails, phone numbers or account numbers were detected. `) +
+    `Names, addresses and other details are not detected, so remove them yourself before you use an AI model.`;
 
   const listEl = document.getElementById('findingsList');
   if (res.scan.findings.length === 0) {
-    listEl.innerHTML = `<div class="finding Low"><strong>No standard high-risk traps detected.</strong><div style="font-size:12px; color:var(--muted); margin-top:4px;">Always verify commercial pricing, deliverables, and dates manually before signing.</div></div>`;
+    listEl.innerHTML = `<div class="finding Low"><strong>No match for the eight built-in risk patterns.</strong><div style="font-size:12px; color:var(--muted); margin-top:4px;">This does not mean the contract is safe. Read it in full, including price, deliverables and dates.</div></div>`;
   } else {
     listEl.innerHTML = res.scan.findings.map(f => `
       <div class="finding ${f.severity}">
@@ -116,9 +135,9 @@ function renderAuditResult(res) {
           <strong style="font-size:13.5px;">${f.title}</strong>
           <span class="sev-badge sev-${f.severity}">${f.severity} Risk</span>
         </div>
-        <div class="quote">"${f.matched_quote}"</div>
+        <div class="quote">"${escapeHtml(f.matched_quote)}"</div>
         <div style="font-size:12.3px; color:#cbd5e1; margin-bottom:4px;"><strong>Why it matters:</strong> ${f.explanation}</div>
-        <div style="font-size:12.3px; color:var(--emerald);"><strong>Balanced redline:</strong> ${f.suggested_redline}</div>
+        <div style="font-size:12.3px; color:var(--emerald);"><strong>Suggested wording:</strong> ${f.suggested_redline}</div>
       </div>
     `).join('');
   }
@@ -128,8 +147,8 @@ function renderAuditResult(res) {
   document.getElementById('traceList').innerHTML = res.trace.map(t => `
     <div class="trace-item">
       <span style="color:var(--muted);">#${t.step}</span>
-      <span class="trace-agent">${t.agent}</span>
-      <span><strong style="color:#e2e8f0;">${t.action}</strong> — ${t.detail}</span>
+      <span class="trace-agent">${escapeHtml(t.agent)}</span>
+      <span><strong style="color:#e2e8f0;">${escapeHtml(t.action)}</strong>: ${escapeHtml(t.detail)}</span>
     </div>
   `).join('');
 }
@@ -146,7 +165,7 @@ async function init() {
 
   const check = validateManifestAndNetwork(manifest, network);
   const badge = document.getElementById('specBadge');
-  badge.textContent = check.valid ? 'MVP Profile 0.3 Valid ✔' : 'Spec Invalid';
+  badge.textContent = check.valid ? 'Network file loaded' : 'Network file invalid';
 
   const frontName = manifest.networks[0].front_man;
   document.getElementById('agentCountBadge').textContent = `${network.tools.length} Agents`;
@@ -159,13 +178,15 @@ async function init() {
   siteActions = createSiteActions({
     slyDataStore,
     onWriteConfirm: ({ action, destination, summary }) => askModal({
-      title: 'Confirm Local Write Site Action (§3.1)',
-      description: 'An agent proposed a write/export action. Review the destination and payload before approving.',
-      detailsHtml: `<strong>Action:</strong> <code>${action}</code><br/><strong>Destination:</strong> ${destination}<br/><strong>Details:</strong> ${summary}`,
-      approveLabel: 'Approve Export'
+      title: 'Save this report?',
+      description: 'Check the file name and contents before you approve. Nothing is saved until you do.',
+      detailsHtml: `<strong>Action:</strong> <code>${escapeHtml(action)}</code><br/><strong>Destination:</strong> ${escapeHtml(destination)}<br/><strong>Details:</strong> ${escapeHtml(summary)}`,
+      approveLabel: 'Save report'
     }),
     onExported: ({ filename, markdown_content }) => {
-      const blob = new Blob([markdown_content], { type: 'text/markdown;charset=utf-8' });
+      // Every saved file carries the notice, including one an AI agent wrote.
+      const text = markdown_content.includes(DISCLAIMER) ? markdown_content : `> ${DISCLAIMER}\n\n${markdown_content}`;
+      const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -182,17 +203,24 @@ async function init() {
     siteActions,
     slyDataStore,
     requestPeerConsent: ({ origin, manifestUrl, networkName, purpose }) => askModal({
-      title: 'Explicit Peer Origin Consent (§3.2)',
-      description: 'ClauseGuard wants to fetch a third-party Open Agentic Website manifest directly from your browser.',
-      detailsHtml: `<strong>Destination Origin:</strong> <code>${origin}</code><br/><strong>Requested Network:</strong> <code>${networkName}</code><br/><strong>Manifest URL:</strong> ${manifestUrl}<br/><strong>Security Guarantee:</strong> ${purpose}`,
+      title: 'Contact another website?',
+      description: 'Your browser will download public agent files from this site.',
+      detailsHtml: `<strong>Destination Origin:</strong> <code>${escapeHtml(origin)}</code><br/><strong>Network:</strong> <code>${escapeHtml(networkName)}</code><br/><strong>File:</strong> ${escapeHtml(manifestUrl)}<br/><strong>Purpose:</strong> ${escapeHtml(purpose)}`,
       approveLabel: `Allow ${origin}`
     })
   });
 
   // Event listeners
-  document.getElementById('btnSampleFreelance').onclick = () => { document.getElementById('contractInput').value = SAMPLES.freelance; };
-  document.getElementById('btnSampleSaas').onclick = () => { document.getElementById('contractInput').value = SAMPLES.saas; };
-  document.getElementById('btnSampleKr').onclick = () => { document.getElementById('contractInput').value = SAMPLES.korean; };
+  const loadSample = (text) => {
+    document.getElementById('contractInput').value = text;
+    clearResults('Sample loaded. Select "Run audit" to check it.');
+  };
+  document.getElementById('btnSampleFreelance').onclick = () => loadSample(SAMPLES.freelance);
+  document.getElementById('btnSampleSaas').onclick = () => loadSample(SAMPLES.saas);
+  document.getElementById('btnSampleKr').onclick = () => loadSample(SAMPLES.korean);
+  document.getElementById('contractInput').oninput = () => {
+    if (lastAuditResult) clearResults('The contract changed. Select "Run audit" to check it again.');
+  };
 
   document.getElementById('byokToggle').onchange = updateByokBadge;
   document.getElementById('btnSaveByok').onclick = () => {
@@ -214,7 +242,7 @@ async function init() {
     const runButton = document.getElementById('btnRunAudit');
     const output = document.getElementById('emailOutput');
     runButton.disabled = true;
-    output.textContent = 'Running the audit...';
+    clearResults('Running the audit...');
     try {
       const res = await runtime.runAudit({
         request: 'Audit this contract for traps, isolate PII locally, and draft a balanced counter-proposal.',
@@ -234,14 +262,18 @@ async function init() {
   document.getElementById('btnExportRedline').onclick = async () => {
     if (!lastAuditResult) return;
     const md = [
-      `# ClauseGuard Audit & Redline Report`,
-      `- Risk Score: ${lastAuditResult.scan.risk_score}/100 (${lastAuditResult.scan.risk_level})`,
-      `- PII Isolated Locally: ${lastAuditResult.redaction.redacted_count} item(s)`,
-      `- Document Hash: ${lastAuditResult.redaction.redacted_document_hash}`,
+      `# ClauseGuard contract review`,
+      ``,
+      `> ${DISCLAIMER}`,
+      ``,
+      `- Method: ${lastAuditResult.inferenceModeUsed}`,
+      `- Rule-based risk score: ${lastAuditResult.scan.risk_score}/100 (${lastAuditResult.scan.risk_level})`,
+      `- Contact and account details replaced: ${lastAuditResult.redaction.redacted_count}`,
+      `- Document fingerprint: ${lastAuditResult.redaction.redacted_document_hash}`,
       ``,
       `## Flagged Clauses`,
-      ...lastAuditResult.scan.findings.map(f => `### ${f.title} (${f.severity})\n> ${f.matched_quote}\n- **Risk:** ${f.explanation}\n- **Suggested Redline:** ${f.suggested_redline}\n`),
-      `## Counter-Proposal Email`,
+      ...lastAuditResult.scan.findings.map(f => `### ${f.title} (${f.severity})\n> ${f.matched_quote}\n- **Risk:** ${f.explanation}\n- **Suggested wording:** ${f.suggested_redline}\n`),
+      `## Draft reply`,
       lastAuditResult.negotiationEmail
     ].join('\n');
 
@@ -258,12 +290,12 @@ async function init() {
   document.getElementById('btnLoadPeer').onclick = async () => {
     const url = document.getElementById('peerUrlInput').value.trim();
     const statusBox = document.getElementById('peerStatusBox');
-    statusBox.innerHTML = `Requesting consent & checking peer manifest...`;
-    const out = await runtime.loadPeerNetwork(url);
+    statusBox.innerHTML = `Waiting for your approval...`;
+    const out = await runtime.loadPeerNetwork(url).catch((err) => ({ ok: false, blockedBy: 'invalid_url', message: err.message }));
     if (out.ok) {
-      statusBox.innerHTML = `<span style="color:var(--emerald);">✔ Connected Peer:</span> <strong>${out.peer.brand}</strong> (<code>${out.peer.networkName}</code> · ${out.peer.agentCount} agent(s): ${out.peer.agentNames.join(', ')}) — loaded locally in browser without sharing BYOK key.`;
+      statusBox.innerHTML = `<span style="color:var(--emerald);">✔ Loaded:</span> <strong>${escapeHtml(out.peer.brand)}</strong> (<code>${escapeHtml(out.peer.networkName)}</code>, agents: ${escapeHtml(out.peer.agentNames.join(', '))}). Its definition was checked, not run. Your key and contract were not sent.`;
     } else {
-      statusBox.innerHTML = `<span style="color:var(--amber);">✖ Peer load halted (${out.blockedBy}):</span> ${out.message}`;
+      statusBox.innerHTML = `<span style="color:var(--amber);">✖ Not loaded (${escapeHtml(out.blockedBy)}):</span> ${escapeHtml(out.message)}`;
     }
   };
 

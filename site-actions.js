@@ -9,12 +9,12 @@ export const RISK_RULES = [
     title: 'Unlimited Liability / Uncapped Indemnification',
     severity: 'High',
     pattern: /(unlimited\s+liability|indemnify\s+and\s+hold\s+harmless[^.]{0,120}(all|any)\s+(claims|damages|losses)|without\s+cap|책임\s*한도\s*없|무제한\s*배상|일체의\s*손해를\s*배상)/i,
-    explanation: 'Exposes the signer to uncapped financial liability far exceeding the contract value.',
+    explanation: 'May expose you to losses far above the value of the contract.',
     suggestedRedline: 'Cap aggregate liability of either party to 100% of fees actually paid under this Agreement in the preceding 12 months, excluding willful misconduct.'
   },
   {
     id: 'BROAD_IP_ASSIGNMENT',
-    title: 'Overbroad IP / Background Tools Assignment',
+    title: 'IP Assignment That May Include Your Existing Tools',
     severity: 'High',
     pattern: /(all\s+intellectual\s+property[^.]{0,120}(pre-existing|prior|background|worldwide|perpetual)|work\s+made\s+for\s+hire[^.]{0,100}all\s+inventions|모든\s*지식재산권[^.]{0,60}(귀속|양도)|사전\s*보유\s*기술)/i,
     explanation: 'May transfer ownership of your reusable libraries, templates, or pre-existing tools alongside project deliverables.',
@@ -22,7 +22,7 @@ export const RISK_RULES = [
   },
   {
     id: 'AUTO_RENEWAL_LOCKIN',
-    title: 'Silent Auto-Renewal & Narrow Cancellation Window',
+    title: 'Auto-Renewal With an Early Cancellation Deadline',
     severity: 'High',
     pattern: /(automatically\s+renew|auto-?renew[^.]{0,120}(60|90|30)\s*days|자동\s*갱신|해지\s*통보[^.]{0,40}전까지)/i,
     explanation: 'Locks you into another full billing cycle unless cancelled weeks in advance.',
@@ -30,19 +30,27 @@ export const RISK_RULES = [
   },
   {
     id: 'DELAYED_PAYMENT',
-    title: 'Delayed Payment Terms (Net-45 / Net-60 / Net-90 or Pay-When-Paid)',
+    title: 'Slow Payment Terms (Net 45 or Longer, or Pay-When-Paid)',
     severity: 'Medium',
     pattern: /(net\s*(45|60|90|120)|within\s+(45|60|90)\s+days|pay-?when-?paid|60일\s*이내\s*지급|검수\s*완료\s*후\s*(45|60)일)/i,
-    explanation: 'Creates severe cash-flow lag and shifts third-party client payment risk onto the contractor.',
+    explanation: 'Delays your cash flow, and may make your payment depend on someone else paying first.',
     suggestedRedline: 'Set payment terms to Net-15 from invoice date, with 1.5% monthly late fee and deemed acceptance if no written defect notice is given within 7 business days.'
   },
   {
     id: 'UNILATERAL_TERMINATION',
-    title: 'Unilateral Termination Without Kill Fee / Compensation',
+    title: 'One-Sided Termination Without Compensation',
     severity: 'Medium',
-    pattern: /(terminate\s+at\s+any\s+time\s+without\s+(cause|notice|liability)|unilateral\s+modification|일방적으로\s*해지|사전\s*통보\s*없이\s*(변경|해지))/i,
-    explanation: 'Allows one party to cancel mid-project or rewrite terms unilaterally without compensating completed work.',
+    pattern: /(terminate\s+at\s+any\s+time\s+without\s+(cause|notice|liability)|일방적으로\s*해지|사전\s*통보\s*없이\s*해지)/i,
+    explanation: 'Allows one party to cancel mid-project without paying for completed work.',
     suggestedRedline: 'Require 14 days written notice for termination for convenience plus pro-rata payment for all work completed and non-cancellable commitments.'
+  },
+  {
+    id: 'UNILATERAL_CHANGES',
+    title: 'One-Sided Changes to Price or Terms',
+    severity: 'Medium',
+    pattern: /(unilateral(ly)?\s+(modif|chang|amend)|(modify|change|amend)[^.]{0,80}at\s+any\s+time|일방적으로\s*변경|사전\s*통보\s*없이\s*변경)/i,
+    explanation: 'Lets one party change the price or terms after you have agreed to them.',
+    suggestedRedline: 'Require 30 days written notice of any change to price or service limits, and let the customer cancel without penalty before the change takes effect.'
   },
   {
     id: 'BROAD_NON_COMPETE',
@@ -54,7 +62,7 @@ export const RISK_RULES = [
   },
   {
     id: 'ARBITRATION_FOREIGN_VENUE',
-    title: 'Unfavorable Dispute Venue / Mandatory Waiver',
+    title: 'Dispute Venue or Class Action Waiver',
     severity: 'Low',
     pattern: /(binding\s+arbitration|class\s+action\s+waiver|exclusive\s+jurisdiction\s+of\s+[^.]{0,40}(delaware|cayman|singapore|london)|관할\s*법원)/i,
     explanation: 'May force costly out-of-jurisdiction dispute resolution or waive small-claims remedies.',
@@ -73,7 +81,7 @@ export function createSiteActions({ slyDataStore, onWriteConfirm, onExported }) 
   return {
     website_redact_document: {
       name: 'website_redact_document',
-      purpose: 'Sanitize emails, phone numbers, and account IDs locally into browser sly_data before inference.',
+      purpose: 'Replace detected emails, phone numbers and account numbers with placeholders in the browser.',
       effect: 'read',
       schema: {
         type: 'object',
@@ -83,6 +91,8 @@ export function createSiteActions({ slyDataStore, onWriteConfirm, onExported }) 
       async handler({ document_text }) {
         const redactedItems = [];
         let clean = document_text;
+        // Forget values from an earlier contract.
+        for (const key of ['user_email', 'user_phone', 'bank_account', 'tax_id']) delete slyDataStore[key];
 
         const patterns = [
           { type: 'user_email', tag: '[REDACTED_EMAIL]', re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g },
@@ -175,7 +185,7 @@ export function createSiteActions({ slyDataStore, onWriteConfirm, onExported }) 
         const approved = await onWriteConfirm({
           action: 'website_export_redline',
           destination: `Local Browser Download (${filename})`,
-          summary: `Export ${markdown_content.length} characters of PII-redacted contract audit & redline draft.`
+          summary: `Export ${markdown_content.length} characters. Starts with: "${markdown_content.slice(0, 160)}"`
         });
         if (!approved) {
           return { ok: false, reason: 'Visitor declined write/export confirmation.' };
