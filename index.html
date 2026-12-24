@@ -226,7 +226,7 @@
             </div>
           </div>
           <div class="panel-body">
-            <textarea id="contractInput"></textarea>
+            <textarea id="contractInput" data-agent-check="input" aria-label="Contract text"></textarea>
             <div class="btn-row" style="margin-top:12px; justify-content:space-between;">
               <div class="btn-row">
                 <label style="margin:0;">Negotiation Tone:</label>
@@ -237,7 +237,7 @@
                 </select>
               </div>
               <div class="btn-row">
-                <button class="primary" id="btnRunAudit">Run Multi-Agent Audit →</button>
+                <button class="primary" id="btnRunAudit" data-agent-check="send">Run Multi-Agent Audit →</button>
               </div>
             </div>
           </div>
@@ -308,15 +308,15 @@
               </div>
               <div>
                 <label>Model ID</label>
-                <input id="byokModel" value="gpt-4o-mini" />
+                <input id="byokModel" value="alibaba/qwen3.8-flash" />
               </div>
             </div>
             <div style="margin-bottom:10px;">
               <label>Visitor API Key (stored only in origin localStorage; NEVER sent to peer sites)</label>
-              <input id="byokKey" type="password" placeholder="sk-... or Mozilla Otari key (optional)" />
+              <input id="byokKey" type="password" data-agent-check="key" autocomplete="off" placeholder="sk-... or Mozilla Otari key (optional)" />
             </div>
             <div class="btn-row">
-              <button class="sm emerald" id="btnSaveByok">Save Profile Locally</button>
+              <button class="sm emerald" id="btnSaveByok" data-agent-check="key-save">Save Profile Locally</button>
               <button class="sm danger" id="btnClearByok">Delete Stored Key</button>
             </div>
           </div>

@@ -196,6 +196,8 @@ async function init() {
 
   document.getElementById('byokToggle').onchange = updateByokBadge;
   document.getElementById('btnSaveByok').onclick = () => {
+    // Saving a key means the visitor wants to use it.
+    if (document.getElementById('byokKey').value.trim()) document.getElementById('byokToggle').checked = true;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(getByokConfig()));
     updateByokBadge();
   };
@@ -209,16 +211,23 @@ async function init() {
   document.getElementById('btnRunAudit').onclick = async () => {
     const doc = document.getElementById('contractInput').value.trim();
     if (!doc) return;
+    const runButton = document.getElementById('btnRunAudit');
+    const output = document.getElementById('emailOutput');
+    runButton.disabled = true;
+    output.textContent = 'Running the audit...';
     try {
       const res = await runtime.runAudit({
         request: 'Audit this contract for traps, isolate PII locally, and draft a balanced counter-proposal.',
         documentText: doc,
         tone: document.getElementById('toneSelect').value,
-        byokConfig: getByokConfig()
+        byokConfig: getByokConfig(),
+        onText: (text) => { output.textContent = text; }
       });
       renderAuditResult(res);
     } catch (err) {
-      document.getElementById('emailOutput').textContent = `Execution halted cleanly: ${err.message}`;
+      output.textContent = `The audit stopped: ${err.message}`;
+    } finally {
+      runButton.disabled = false;
     }
   };
 
