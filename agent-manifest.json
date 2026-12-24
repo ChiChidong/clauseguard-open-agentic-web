@@ -6,7 +6,7 @@
       "name": "clauseguard_auditor",
       "front_man": "clause_concierge",
       "hocon": "./clauseguard.network.json",
-      "description": "Privacy-first in-browser multi-agent network that redacts personal data locally (sly_data boundary), flags risky clauses in SaaS terms, freelance contracts, or leases, drafts polite counter-proposals, and composes with peer agentic websites.",
+      "description": "Reviews freelance contracts and subscription terms in the browser: replaces detected contact and account details, flags risky clauses and drafts a reply. Not legal advice.",
       "tags": [
         "agentified-website",
         "contract-audit",
@@ -26,8 +26,8 @@
     "base_url": "https://api.otari.ai/api/v1",
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1",
-    "local_fallback": "deterministic-clauseguard-v1",
-    "note": "Visitor chooses Local Zero-Key Engine or any BYOK OpenAI-compatible router (Mozilla Otari, OpenAI, OpenRouter, Ollama). Keys never leave the browser except to the user-selected router."
+    "local_fallback": "local-rules-no-model",
+    "note": "The agents run on the visitor's own OpenAI-compatible router. The key is sent only to that router. Without a key, the page uses local rules and no model."
   },
   "allowed_peers": [
     "https://worldwideagenticweb.org",

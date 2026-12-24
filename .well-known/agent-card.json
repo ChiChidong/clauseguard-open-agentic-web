@@ -1,30 +1,48 @@
 {
-  "name": "ClauseGuard Open Agentic Auditor",
-  "description": "Browser-native multi-agent contract & fine-print risk auditor with local PII sly_data isolation, BYOK pluggable inference, and consented peer agent composition.",
-  "url": "./",
+  "name": "ClauseGuard",
+  "description": "Browser-based contract reviewer with four agents. It runs in the page; there is no hosted A2A endpoint at this URL.",
+  "url": "https://clauseguard-mvp.pages.dev/",
   "version": "1.0.0",
   "capabilities": {
     "streaming": false,
     "pushNotifications": false,
-    "stateTransitionHistory": true
+    "stateTransitionHistory": false
   },
-  "defaultInputModes": ["text/plain"],
-  "defaultOutputModes": ["text/plain", "application/json"],
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "text/plain",
+    "application/json"
+  ],
   "skills": [
     {
       "id": "redact-pii-local",
       "name": "In-Browser PII Redaction",
-      "description": "Redacts emails, phone numbers, and account numbers locally into browser sly_data before inference."
+      "description": "Replaces detected emails, phone numbers and account numbers in the browser. It does not detect names or addresses.",
+      "tags": [
+        "privacy",
+        "redaction"
+      ]
     },
     {
       "id": "audit-contract-risks",
       "name": "Contract & ToS Risk Clause Audit",
-      "description": "Identifies unlimited liability, broad IP assignment, auto-renewal traps, and delayed payment clauses with exact citations."
+      "description": "Flags wording such as unlimited liability, broad IP assignment, auto-renewal and slow payment, and quotes the clause. Not legal advice.",
+      "tags": [
+        "contracts",
+        "risk"
+      ]
     },
     {
       "id": "draft-redline-counterproposal",
       "name": "Negotiation Counter-Proposal Drafting",
-      "description": "Produces balanced clause replacements and ready-to-send revision emails."
+      "description": "Suggests changes and drafts a reply for the user to review.",
+      "tags": [
+        "contracts",
+        "drafting"
+      ]
     }
-  ]
+  ],
+  "documentationUrl": "https://github.com/ChiChidong/clauseguard-open-agentic-web"
 }

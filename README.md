@@ -1,31 +1,60 @@
-# ClauseGuard — Open Agentic Web Contract & Fine-Print Auditor
+# ClauseGuard
 
-**Live Demo:** https://clauseguard-mvp.pages.dev/  
-**Agent Manifest:** https://clauseguard-mvp.pages.dev/agent-manifest.json  
-**Agent Network JSON:** https://clauseguard-mvp.pages.dev/clauseguard.network.json
+ClauseGuard finds risky wording in freelance contracts and subscription terms, quotes the clause, suggests a change and drafts a reply. It runs in your browser and has no backend.
 
-Built for the **Open Agentic Web Challenge** (Cognizant AI Lab, MIT Media Lab NANDA, Mozilla Otari, AWS).
+**Not legal advice.** ClauseGuard can miss or misread clauses. Ask a qualified lawyer before you sign or rely on it.
 
-**ClauseGuard** is a zero-server, static Open Agentic Website that runs a **4-agent declarative multi-agent network** directly in the visitor's browser to redact sensitive PII locally (`sly_data` isolation), flag high-risk commercial clauses in freelance/SaaS/lease agreements, draft balanced redline counter-proposals, and compose with other published Open Agentic Websites via consent-first peer loading.
+- Live site: https://clauseguard-mvp.pages.dev/
+- Agent manifest: https://clauseguard-mvp.pages.dev/agent-manifest.json
+- Agent network: https://clauseguard-mvp.pages.dev/clauseguard.network.json
 
-## Conformance to Worldwide Agentic Web MVP Profile 0.3
+Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/).
 
-| Tenet / Spec Requirement | ClauseGuard Implementation |
+## Two ways to run it
+
+| | Local rules (default) | Your own API key |
+|---|---|---|
+| What runs | Eight text patterns and a reply template. No AI model. | The same local checks, then the four published agents on the model you choose. |
+| What leaves the browser | Nothing from your contract. | The contract after detected emails, phone numbers and account numbers are replaced. Names, addresses and anything the patterns miss are sent. |
+| Where it goes | Nowhere. | Only to the router URL you enter, such as Otari, OpenAI or OpenRouter. |
+| Where the key is kept | No key. | Unencrypted in this browser's `localStorage` after you select **Save key**. **Delete key** removes it. |
+
+The risk score always comes from the local rules.
+
+## The agent network
+
+`clauseguard.network.json` declares four agents. With a key, `runtime/agent-loop.js` sends each agent's published `instructions` to the model and offers it only the tools in its `tools` list.
+
+| Agent | Can call |
 |---|---|
-| **Portable Multi-Agent Graph (§2)** | Declarative 4-agent network (`clause_concierge`, `privacy_redactor`, `risk_clause_scanner`, `negotiation_drafter`) in `clauseguard.network.json` + `agent-manifest.json` + `links.json` + `.well-known/agent-card.json` |
-| **Browser Runtime & Fail-Closed Validation (§3.1)** | Zero-dependency ES Module runtime (`runtime/agent-runtime.js`) validates manifest/network before any invocation and enforces `max_steps: 10` |
-| **Local Site Actions + Write Confirmation (§3.1)** | Typed JSON-Schema site actions (`website_redact_document`, `website_scan_clauses`, `website_export_redline`) with explicit modal confirmation before write/export |
-| **Consent-First Peer Site Loading (§3.2)** | Resolves peer network URLs to `<siteBase>/agent-manifest.json`, prompts explicit destination origin consent, verifies exact network name match, and never forwards BYOK keys or `sly_data` |
-| **Pluggable Inference & BYOK (§4)** | Works instantly with Zero-Key Local Engine OR visitor BYOK OpenAI-compatible router (Mozilla Otari, OpenAI, OpenRouter, local Ollama) with origin-scoped `localStorage` and 1-click key deletion |
-| **Private Context Isolation (§5)** | Emails, phone numbers, bank accounts, and IDs are redacted locally into browser `sly_data` (deny-by-default across origins) |
-| **CORS Cross-Origin Hosting (§3.4)** | `_headers` enables `Access-Control-Allow-Origin: *` on all public agent artifacts for Cloudflare Pages / static hosts |
+| `clause_concierge` (front agent) | The other three agents |
+| `privacy_redactor` | `website_redact_document` |
+| `risk_clause_scanner` | `website_scan_clauses` |
+| `negotiation_drafter` | `website_export_redline`, which asks you before it saves a file |
 
-## Run Conformance Tests Locally
+A run stops after 10 steps per agent, 24 model calls or two minutes.
+
+## Known limits
+
+- The rules match English and Korean patterns. They do not understand negation, so "no non-compete" is still flagged.
+- ClauseGuard can load and check another site's agent definition after you agree. It does not run that site's agents.
+- `.well-known/agent-card.json` is descriptive. There is no hosted A2A endpoint.
+
+## Tests
+
+Node.js 22 or newer, no packages to install:
 
 ```bash
 node tests/conformance.test.mjs
+node --test tests/agent-loop.test.mjs
 ```
 
-## Deploy in 30 Seconds (Zero Backend)
-- **Cloudflare Pages:** Drag-and-drop this folder (or connect GitHub repo) — `_headers` automatically sets CORS headers for cross-origin peer calls.
-- **GitHub Pages:** Push this folder to a public repo and enable GitHub Pages on `main` root.
+The organizer's [Stage 1 check](https://github.com/cognizant-ai-labs/agentic-web/tree/main/conformance) is separate:
+
+```bash
+node conformance/check_site.mjs https://clauseguard-mvp.pages.dev/
+```
+
+## Run or deploy
+
+Serve this folder with any static web server. On Cloudflare Pages, `_headers` lets other sites read the agent files.
